@@ -1,6 +1,6 @@
 ---
 import type { Post } from '~/types'
-import { formatDate } from '~/utils'
+import { formatDate, getTagShortIdSync } from '~/utils'
 import PostCategory from './PostCategory.astro'
 
 interface Props {
@@ -11,15 +11,33 @@ const { post } = Astro.props
 const { translate: t } = Astro.locals
 
 const categoryList = post.data.categories ?? []
+const tagList = (post.data as any).tags ?? []
+
+function getTagUrl(tag: string) {
+  const shortId = getTagShortIdSync(tag)
+  const slug = shortId || tag
+  return `/tags/${slug}/`
+}
 ---
 
 <header flex="~ col gap-2">
   <h1 class="post-title">
-    <a class="not-prose" href={`/posts/${post.id}/`}>{post.data.title}</a>
+    <a class="not-prose" href={`/posts/${(post.data as any).shortId || post.id}/`}>{post.data.title}</a>
   </h1>
   <div class="text-3.5">
     <span>{t(post.data.modDate ? 'updated_at' : 'posted_at')}</span>
     <time>{formatDate(post.data.modDate ?? post.data.pubDate)}</time>
     {categoryList.map((category) => <PostCategory category={category} />)}
   </div>
+  {
+    tagList.length > 0 && (
+      <div class="text-3.5 flex flex-wrap gap-2 mt-1">
+        {(tagList as string[]).map((tag: string) => (
+          <a href={getTagUrl(tag)} class="text-primary opacity-70 hover:opacity-100">
+            #{tag}
+          </a>
+        ))}
+      </div>
+    )
+  }
 </header>

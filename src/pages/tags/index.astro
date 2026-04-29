@@ -1,0 +1,31 @@
+---
+import LayoutDefault from '~/layouts/LayoutDefault.astro'
+import { getTagsWithShortId } from '~/utils/index'
+
+const { translate: t } = Astro.locals
+const tagMap = await getTagsWithShortId()
+
+const list = Array.from(tagMap.values()).map(({ name, shortId, posts }) => ({
+  title: name,
+  slug: shortId,
+  size: t('tag_count', posts.length),
+}))
+---
+
+<LayoutDefault>
+  <section>
+    <h2 class="post-title">{t('Tags')}</h2>
+    <ul class="pl-6" flex="~ col gap-4">
+      {
+        list.map(({ title, slug, size }) => (
+          <li>
+            <h3 class="post-title">
+              <a href={`/tags/${slug}/`}># {title}</a>
+            </h3>
+            <p>{size}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</LayoutDefault>

@@ -1,14 +1,23 @@
 import { glob } from 'astro/loaders'
-import { defineCollection, z } from 'astro:content'
+import { defineCollection } from 'astro:content'
+import { z } from 'zod'
 
 const posts = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/posts' }),
   schema: ({ image }) =>
     z.object({
       title: z.string(),
-      pubDate: z.coerce.date(),
+      date: z.coerce.date(),
       modDate: z.coerce.date().optional(),
-      categories: z.array(z.string()),
+      category: z.union([z.string(), z.array(z.string())]).transform((val) => {
+        if (Array.isArray(val))
+          return val
+        if (val === undefined || val === null)
+          return []
+        return [val]
+      }),
+      tags: z.array(z.string()).default([]),
+      shortId: z.string().optional(),
       draft: z.boolean().default(false).optional(),
       description: z.string().optional(),
       customData: z.string().optional(),
@@ -20,7 +29,11 @@ const posts = defineCollection({
       source: z.optional(z.object({ url: z.string(), title: z.string() })),
       enclosure: z.optional(z.object({ url: z.string(), length: z.number(), type: z.string() })),
       pin: z.boolean().default(false).optional(),
-    }),
+    }).transform(data => ({
+      ...data,
+      pubDate: data.date,
+      categories: data.category,
+    })),
 })
 
 const spec = defineCollection({

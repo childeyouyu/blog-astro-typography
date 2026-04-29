@@ -7,10 +7,10 @@ const { title, subtitle } = themeConfig.site
 <hgroup
   lg="write-vertical-right items-start b-l-2px b-l-primary text-left"
   flex="~ col gap-2.5"
-  class="cursor-pointer text-center duration-800 ease-in-out"
+  class="site-title cursor-pointer text-center"
 >
   <a
-    class="not-underline-hover duration-800 ease-in-out"
+    class="not-underline-hover"
     lg:p="x-2.5 b-12 hover:(t-3.75 b-8.75)"
     hover:lg=" bg-primary color-background"
     href="/"
@@ -19,3 +19,12 @@ const { title, subtitle } = themeConfig.site
     <h1 class="text-8 font-extrabold font-header">{title}</h1>
   </a>
 </hgroup>
+
+<style is:global>
+  html.dark .site-title a:hover,
+  html.dark .site-title a:focus,
+  html.dark .site-title a:focus-visible {
+    background-color: #2e405b !important;
+    color: #ffffff !important;
+  }
+</style>

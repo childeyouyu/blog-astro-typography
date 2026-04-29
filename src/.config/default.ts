@@ -39,15 +39,10 @@ export const defaultConfig: ThemeConfig = {
         href: '/archive',
       },
       {
-        name: 'Categories',
-        href: '/categories',
-      },
-      {
         name: 'About',
         href: '/about',
       },
     ],
-    categoryMap: [{ name: '胡适', path: 'hu-shi' }],
     footer: [
       '© %year <a target="_blank" href="%website">%author</a>',
       'Theme <a target="_blank" href="https://github.com/Moeyua/astro-theme-typography">Typography</a> by <a target="_blank" href="https://moeyua.com">Moeyua</a>',

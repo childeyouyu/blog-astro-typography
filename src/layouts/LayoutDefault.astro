@@ -7,58 +7,177 @@ import SiteSeo from '~/components/SiteSeo.astro'
 import LaTeX from '~/components/LaTeX.astro'
 import Analytics from '~/components/Analytics.astro'
 import ThemeScript from '~/components/ThemeScript.astro'
+import ThemeToggle from '~/components/ThemeToggle.astro'
 import '~/styles/global.css'
 
 const lang = themeConfig.appearance.locale ?? 'en-us'
-const dark = themeConfig.appearance.theme === 'dark'
 ---
 
-<html lang={lang} class:list={['animation-prepared', { dark }]}>
+<!--
+  默认布局组件
+  - 包含页面头部导航、侧边栏、主要内容区和页脚
+  - 使用 CSS Grid 实现响应式布局：大屏幕为双列布局，移动端为单列
+-->
+<html lang={lang} class="animation-prepared">
+  <!-- 页面头部 -->
   <head>
+    <!-- SEO 插槽，允许子组件注入自定义 SEO 元数据 -->
     <slot name="seo"> <SiteSeo /> </slot>
+    <!-- LaTeX 数学公式支持 -->
     <LaTeX />
+    <!-- 站点分析追踪脚本 -->
     <Analytics />
+    <!-- 主题切换脚本（暗色/亮色模式） -->
     <ThemeScript />
   </head>
 
+  <!--
+    页面主体
+    - 使用 UnoCSS 的响应式类实现布局
+    - h-100vh: 高度为 100vh
+    - max-w-1800px: 最大宽度 1800px（支持更宽的文章内容）
+    - min-w-390px: 最小宽度 390px
+    - mx-a: 水平居中
+    - p: 内边距，小屏 7.5，大屏水平 20
+    - lg: 大屏幕布局，使用 CSS Grid（3列1行）
+  -->
   <body
-    class="h-100vh max-w-1200px min-w-390px mx-a"
+    class="h-100vh max-w-1450px min-w-390px mx-a"
     p="7.5 lg:(y-0 x-20)"
     lg="grid gap-x-6 cols-[3fr_1fr] rows-[1fr_9rem]"
   >
-    <header
-      class="transition-swup-header flex flex-col gap-2.5"
-      m="7.5 lg:(x-0 t-20 b-4)"
-      lg="row-1-2 col-2-3 justify-between items-start"
-    >
+    <!--
+      头部区域
+      - flex flex-col: 弹性盒子布局，垂直排列
+      - gap-2.5: 子元素间距
+      - m: 外边距，小屏 7.5，大屏水平 0，顶部 20，底部 4
+      - lg 布局: 行 1-2，列 2-3，两端对齐，顶部对齐
+    -->
+    <header class="flex flex-col gap-2.5" m="7.5 lg:(x-0 t-20 b-4)" lg="row-1-2 col-2-3 justify-between items-start">
+      <!-- 站点标题组件 -->
       <SiteTitle />
+      <!-- 站点导航组件 -->
       <SiteNavigation />
     </header>
 
-    <main class="transition-swup-main overflow-y-scroll scrollbar-hide outline-none" lg="row-1-3 col-1-2 py-20 ">
+    <!--
+      主要内容区域
+      - overflow-y-scroll: 垂直方向滚动
+      - scrollbar-hide: 隐藏滚动条
+      - outline-none: 移除聚焦时的轮廓线
+      - lg 布局: 行 1-3（跨三行），列 1-2（左侧主内容列），上下内边距 5
+    -->
+    <main class="overflow-y-scroll scrollbar-hide outline-none" lg="row-1-3 col-1-2 py-5 ">
+      <!-- 插槽：接收子组件的内容 -->
       <slot />
     </main>
 
-    <footer class="transition-swup-footer py-7.5" lg="row-2-3 col-2-3">
+    <!--
+      页脚区域
+      - py-7.5: 上下内边距
+      - lg 布局: 行 2-3，列 2-3（右侧边栏底部）
+    -->
+    <footer class="py-7.5" lg="row-2-3 col-2-3">
       <SiteFooter />
     </footer>
 
+    <!-- 主题切换按钮（亮色/暗色模式） -->
+    <ThemeToggle />
+
+    <!--
+      客户端脚本
+      - 监听动画结束事件，移除动画准备类
+    -->
     <script>
+      // 动画结束后的回调函数
       document.addEventListener('animationend', removeAnimation, false)
       function removeAnimation() {
+        // 移除 html 上的动画准备类
         document.documentElement.classList.remove('animation-prepared')
+        // 移除事件监听，避免内存泄漏
         document.removeEventListener('animationend', removeAnimation, false)
       }
     </script>
-    <style>
-      /* 页面首次加载动画 */
-      html.animation-prepared .transition-swup-header,
-      html.animation-prepared .transition-swup-footer {
-        animation: fade-in-down 1s linear 1;
-        --at-apply: 'lg-animate-name-fade-in-left';
+
+    <!--
+      组件样式
+      - 使用 is:global 让样式影响全局
+    -->
+    <style is:global>
+      /* ============================================
+       * 基础背景和主题样式
+       * ============================================ */
+
+      /* 根元素基础样式 */
+      html {
+        background-size: 7px 7px;
+        background-image: linear-gradient(to right, rgba(128, 128, 128, 0.1) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(128, 128, 128, 0.1) 1px, transparent 1px);
+        background-color: rgb(var(--un-preset-theme-colors-background) / 1);
       }
 
-      html.animation-prepared .transition-swup-main {
+      /* 暗色模式样式 */
+      html.dark {
+        background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+        background-color: rgb(var(--un-preset-theme-colors-background) / 1);
+        /* 暗色模式文字颜色 */
+        color: #ffffff;
+        /* 覆盖 UnoCSS 变量 */
+        --uno-colors-primary: 255 255 255;
+        --un-preset-theme-colors-primary: 255 255 255;
+        --un-preset-theme-colors-primary--alpha: 1;
+      }
+
+      /* 确保 body 背景透明 */
+      body {
+        background-color: transparent;
+      }
+
+      /* 暗色模式下 body 文字颜色 */
+      html.dark body {
+        color: #ffffff;
+      }
+
+      /* 暗色模式下 prose 文字 */
+      html.dark .prose,
+      html.dark .prose p,
+      html.dark .prose li,
+      html.dark .prose h1,
+      html.dark .prose h2,
+      html.dark .prose h3,
+      html.dark .prose h4,
+      html.dark .prose h5,
+      html.dark .prose h6,
+      html.dark .prose span,
+      html.dark .prose div,
+      html.dark .prose strong,
+      html.dark .prose em {
+        color: #ffffff;
+      }
+
+      /* 暗色模式下链接和标题 */
+      html.dark a,
+      html.dark .post-title,
+      html.dark .post-title a,
+      html.dark h1,
+      html.dark h2,
+      html.dark h3,
+      html.dark h4,
+      html.dark h5,
+      html.dark h6 {
+        color: #ffffff;
+      }
+
+      /*
+       * 页面首次加载动画
+       */
+      html.animation-prepared header,
+      html.animation-prepared footer {
+        animation: fade-in-down 1s linear 1;
+      }
+
+      html.animation-prepared main {
         animation: fade-in-down 1s linear 1;
       }
 
@@ -71,34 +190,6 @@ const dark = themeConfig.appearance.theme === 'dark'
           transform: translateY(0);
           opacity: 1;
         }
-      }
-
-      @keyframes fade-in-left {
-        0% {
-          opacity: 0;
-          transform: translateX(1rem);
-        }
-
-        100% {
-          opacity: 1;
-          transform: translateX(0);
-        }
-      }
-
-      /* 页面过渡动画 */
-      html.is-animating .transition-swup-main {
-        opacity: 0;
-        transform: translateY(-1rem);
-      }
-      html.is-leaving .transition-swup-main {
-        opacity: 0;
-        transform: translateY(1rem);
-      }
-      .transition-swup-main {
-        transition-duration: 0.5s;
-        transition-timing-function: linear;
-        transform: translateY(0);
-        opacity: 1;
       }
     </style>
   </body>

@@ -4,26 +4,41 @@ import { themeConfig } from '~/.config'
 const theme = themeConfig.appearance.theme
 ---
 
+<!--
+  ============================================
+  主题初始化脚本 - 在 head 开头立即执行
+  防止页面闪烁 (FOUC)
+  ============================================
+-->
 <script is:inline define:vars={{ theme }}>
-  function updateTheme(theme) {
-    // Check if theme is system
-    if (theme === 'system') {
-      // Check OS preference
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-      document.documentElement.classList.toggle('dark', prefersDark)
-      return
-    }
-    // Set theme directly
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-  }
+  ;(function () {
+    try {
+      // 获取保存的主题或默认主题
+      const savedTheme = localStorage.getItem('theme') || theme
 
-  // Initial theme setup
-  updateTheme(theme)
+      // 判断是否为暗色模式
+      const isDark =
+        savedTheme === 'dark' || (savedTheme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
 
-  // Listen for OS theme changes
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-    if (theme === 'system') {
-      document.documentElement.classList.toggle('dark', e.matches)
+      // 应用主题
+      if (isDark) {
+        document.documentElement.classList.add('dark')
+      }
+
+      // 保存当前主题到全局变量，避免其他组件重复读取 localStorage
+      window.__theme = savedTheme
+
+      // 监听系统主题变化（仅注册一次）
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+        if (window.__theme === 'system') {
+          document.documentElement.classList.toggle('dark', e.matches)
+        }
+      })
+    } catch (e) {
+      // localStorage 不可用时（如隐私模式），使用默认主题
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark')
+      }
     }
-  })
+  })()
 </script>

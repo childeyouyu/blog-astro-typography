@@ -20,4 +20,7 @@ pnpm-debug.log*
 # macOS-specific files
 .DS_Store
 
+# shortid mapping file
+src/.config/shortid-map.json
+
 Markdown style guide.md

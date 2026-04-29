@@ -36,21 +36,25 @@ const {
       </div>
     )
   }
-  <div class="flex items-center gap-2">
+  <div class="flex items-center justify-between">
     {
-      showLeft && (
-        <a title={leftTitle} href={leftUrl}>
+      showLeft ? (
+        <a title={leftTitle} href={leftUrl} class="truncate mr-4">
           <span class="inline-block vertical-mid i-mdi-chevron-double-left w-4 h-4" />
           {leftTitle}
         </a>
+      ) : (
+        <div />
       )
     }
     {
-      showRight && (
-        <a title={rightTitle} href={rightUrl}>
+      showRight ? (
+        <a title={rightTitle} href={rightUrl} class="truncate text-right ml-4">
           {rightTitle}
           <span class="inline-block vertical-mid i-mdi-chevron-double-right w-4 h-4" />
         </a>
+      ) : (
+        <div />
       )
     }
   </div>

@@ -1,6 +1,5 @@
 ---
-import { themeConfig } from '~/.config'
-import { getPathFromCategory } from '~/utils'
+import { getCategoryShortIdSync } from '~/utils'
 
 interface Props {
   category: string
@@ -9,7 +8,10 @@ interface Props {
 const { category } = Astro.props
 
 function getCategoryUrl(category: string) {
-  return `/categories/${getPathFromCategory(category, themeConfig.site.categoryMap)}`
+  // 从 JSON 文件获取 shortId
+  const shortId = getCategoryShortIdSync(category)
+  const slug = shortId || category
+  return `/categories/${slug}/`
 }
 ---
 

@@ -1,0 +1,442 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro'
+import Comments from '~/components/Comments.astro'
+import Pagination from '~/components/Pagination.astro'
+import SiteSeo from '~/components/SiteSeo.astro'
+import LayoutDefault from '~/layouts/LayoutDefault.astro'
+import LayoutPost from '~/layouts/LayoutPost.astro'
+import { getPosts } from '~/utils'
+import { render } from 'astro:content'
+
+// ================================
+// 静态路径生成
+// ================================
+export const getStaticPaths = (async () => {
+  const posts = await getPosts()
+  return posts.map((post, idx) => {
+    const prev = posts[idx - 1]
+    const next = posts[idx + 1]
+    return {
+      params: { shortId: post.data.shortId || post.id },
+      props: { entry: post, next, prev },
+    }
+  })
+}) satisfies GetStaticPaths
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>
+
+// ================================
+// 组件 Props
+// ================================
+const { entry, prev, next } = Astro.props
+
+// 渲染文章内容并获取标题列表
+const { Content, headings } = await render(entry)
+
+// 国际化翻译函数
+const { translate: t } = Astro.locals
+
+// ================================
+// 辅助函数
+// ================================
+function getUrl(post: typeof entry | undefined) {
+  if (!post) return ''
+  return `/posts/${post.data.shortId || post.id}`
+}
+
+// ================================
+// 目录数据处理
+// ================================
+const tocItems = headings.filter((h) => h.depth <= 6)
+const showToc = tocItems.length >= 2
+---
+
+<!-- ================================
+     页面布局
+     ================================ -->
+<LayoutDefault>
+  <SiteSeo slot="seo" title={entry.data.title} desc={entry.data.description} banner={entry.data.banner} />
+
+  <div class="post-container">
+    <div class="post-wrapper" class:list={{ 'has-toc': showToc }}>
+      {
+        showToc && (
+          <aside class="toc-sidebar">
+            <nav class="toc" aria-label="Table of contents">
+              <h2 class="toc-title">目录</h2>
+              <ol class="toc-list">
+                {tocItems.map((heading) => (
+                  <li class={`toc-item toc-level-${heading.depth}`}>
+                    <a href={`#${heading.slug}`} class="toc-link">
+                      {heading.text}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </aside>
+        )
+      }
+
+      <main class="post-main">
+        <LayoutPost post={entry}>
+          <Content />
+        </LayoutPost>
+      </main>
+    </div>
+
+    <footer class="post-footer">
+      <Pagination
+        showLeft={Boolean(prev)}
+        leftTitle={`${t('prev_post')}: ${prev?.data.title}`}
+        leftUrl={getUrl(prev)}
+        showRight={Boolean(next)}
+        rightTitle={`${t('next_post')}: ${next?.data.title}`}
+        rightUrl={getUrl(next)}
+        showPageCount={false}
+      />
+
+      <Comments post={entry} />
+    </footer>
+  </div>
+</LayoutDefault>
+
+<!-- ================================
+     客户端脚本
+     ================================ -->
+
+<script is:inline define:vars={{ tocItems }}>
+  window.__TOC_ITEMS__ = tocItems
+</script>
+<script>
+  import '@github/clipboard-copy-element'
+
+  document.addEventListener('clipboard-copy', (event) => {
+    const target = event.target as HTMLElement
+    const icon = target.querySelector('.icon') as HTMLElement
+    icon.classList.replace('i-mdi-content-copy', 'i-mdi-check')
+    setTimeout(() => {
+      icon.classList.replace('i-mdi-check', 'i-mdi-content-copy')
+    }, 1500)
+  })
+
+  const codeBlocks = Array.from(document.querySelectorAll('pre'))
+  const icon = "<div class='i-mdi-content-copy icon text-white'></div>"
+  for (const codeBlock of codeBlocks) {
+    const wrapper = document.createElement('div')
+    wrapper.className = 'code-container'
+
+    const copyButton = document.createElement('clipboard-copy')
+    const code = codeBlock.querySelector('code')
+    copyButton.value = code?.textContent ?? ''
+    copyButton.className = 'clipboard-copy'
+    copyButton.innerHTML = icon
+
+    codeBlock.appendChild(copyButton)
+    codeBlock.parentNode?.insertBefore(wrapper, codeBlock)
+    wrapper.appendChild(codeBlock)
+  }
+
+  const tocLinks = document.querySelectorAll('.toc-link')
+  const headings = document.querySelectorAll('article h1, article h2, article h3, article h4, article h5, article h6')
+
+  if (tocLinks.length > 0 && headings.length > 0) {
+    let activeId = ''
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.getAttribute('id')
+            if (id && id !== activeId) {
+              activeId = id
+              tocLinks.forEach((link) => {
+                link.classList.toggle('active', link.getAttribute('href') === `#${id}`)
+              })
+            }
+          }
+        })
+      },
+      {
+        rootMargin: '-80px 0px -70% 0px',
+        threshold: 0,
+      },
+    )
+
+    headings.forEach((heading) => {
+      if (heading.id) {
+        observer.observe(heading)
+      }
+    })
+
+    tocLinks.forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault()
+        const href = link.getAttribute('href')
+        if (!href) 
+return
+
+        const id = href.replace('#', '')
+        const target = document.getElementById(id)
+        if (!target) 
+return
+
+        const mainEl = document.querySelector('main')
+        const isLargeScreen = mainEl && window.innerWidth >= 1024
+
+        if (isLargeScreen && mainEl) {
+          const mainScrollTop = mainEl.scrollTop
+          const mainRect = mainEl.getBoundingClientRect()
+          const targetRect = target.getBoundingClientRect()
+
+          const scrollTop = mainScrollTop + (targetRect.top - mainRect.top) - 100
+
+          mainEl.scrollTo({
+            top: scrollTop,
+            behavior: 'smooth',
+          })
+        } else {
+          target.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          })
+        }
+      })
+    })
+  }
+</script>
+
+<!-- ================================
+     全局样式（影响整个页面）
+     ================================ -->
+<style is:global>
+  .code-container {
+    position: relative;
+  }
+
+  .clipboard-copy {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 0.25rem;
+  }
+
+  .clipboard-copy:hover {
+    background-color: #30363d;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  article h1,
+  article h2,
+  article h3,
+  article h4,
+  article h5,
+  article h6 {
+    scroll-margin-top: 1.5rem;
+  }
+
+  article {
+    max-width: 100%;
+  }
+
+  .prose {
+    max-width: 150ch;
+  }
+</style>
+
+<!-- ================================
+     组件样式
+     ================================ -->
+<style>
+  /* 测试背景色（可删除） */
+  /* .post-container {
+    background: #f5f5f5;
+  } */
+
+  /* ================================
+     整体布局（核心修改）
+     ================================ */
+  .post-wrapper {
+    display: grid;
+    gap: 2rem;
+    padding: 2rem;
+    margin: 0;
+    /* 默认单列布局：无目录时内容居中显示 */
+    grid-template-columns: minmax(0, 1fr);
+    /* 内容区域居中 */
+    justify-content: center;
+  }
+
+  /* 有目录时：双列布局 */
+  .post-wrapper.has-toc {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+
+  /* ================================
+     左侧目录栏
+     ================================ */
+  .toc-sidebar {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+    max-height: calc(100vh - 4rem);
+    overflow-y: auto;
+  }
+
+  .toc {
+    padding: 1rem;
+    background: rgba(128, 128, 128, 0.05);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  :global(html.dark) .toc {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .toc-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+  }
+
+  :global(html.dark) .toc-title {
+    border-bottom-color: rgba(255, 255, 255, 0.15);
+  }
+
+  .toc-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .toc-item {
+    margin: 0.25rem 0;
+  }
+
+  .toc-link {
+    display: block;
+    padding: 0.25rem 0.5rem;
+    color: var(--uno-colors-primary);
+    opacity: 0.7;
+    text-decoration: none;
+    border-radius: 0.25rem;
+    transition: all 0.2s ease;
+    border-left: 2px solid transparent;
+  }
+
+  .toc-link:hover {
+    opacity: 1;
+    background: rgba(128, 128, 128, 0.08);
+  }
+
+  :global(html.dark) .toc-link:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .toc-link.active {
+    opacity: 1;
+    background: rgba(128, 128, 128, 0.12);
+    border-left-color: var(--uno-colors-primary);
+    font-weight: 500;
+  }
+
+  :global(html.dark) .toc-link.active {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  /* 目录层级缩进 */
+  .toc-level-2 {
+    padding-left: 0;
+  }
+  .toc-level-3 {
+    padding-left: 0.75rem;
+  }
+  .toc-level-4 {
+    padding-left: 1.5rem;
+  }
+  .toc-level-5 {
+    padding-left: 2.25rem;
+  }
+  .toc-level-6 {
+    padding-left: 3rem;
+  }
+
+  /* ================================
+     主内容区
+     ================================ */
+  .post-main {
+    min-width: 0;
+  }
+
+  /* ================================
+     响应式适配
+     ================================ */
+  @media (max-width: 1024px) {
+    .post-wrapper {
+      padding: 1rem;
+      max-width: 100%; /* 移动端全宽 */
+    }
+
+    .post-wrapper.has-toc {
+      grid-template-columns: 1fr; /* 单列布局 */
+    }
+
+    .toc-sidebar {
+      position: relative;
+      top: 0;
+      max-height: none;
+      order: -1;
+      margin-bottom: 1rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .post-wrapper {
+      padding: 0.75rem;
+    }
+  }
+
+  /* ================================
+     暗色模式文字颜色修复
+     ================================ */
+  :global(html.dark) .prose {
+    color: #ffffff !important;
+  }
+
+  :global(html.dark) .prose p,
+  :global(html.dark) .prose li,
+  :global(html.dark) .prose h1,
+  :global(html.dark) .prose h2,
+  :global(html.dark) .prose h3,
+  :global(html.dark) .prose h4,
+  :global(html.dark) .prose h5,
+  :global(html.dark) .prose h6,
+  :global(html.dark) .prose span,
+  :global(html.dark) .prose div,
+  :global(html.dark) .prose strong,
+  :global(html.dark) .prose em,
+  :global(html.dark) .prose blockquote,
+  :global(html.dark) .prose article {
+    color: #ffffff !important;
+  }
+
+  :global(html.dark) .prose a {
+    color: #ffffff !important;
+  }
+
+  :global(html.dark) .prose a:hover {
+    color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+</style>

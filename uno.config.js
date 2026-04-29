@@ -35,6 +35,38 @@ const cssExtend = {
     'white-space': 'normal',
     'word-wrap': 'break-word',
   },
+
+  // 表格样式
+  'table': {
+    'width': '100%',
+    'border-collapse': 'collapse',
+    'margin': '1rem 0',
+    'font-size': '0.875rem',
+    'line-height': '1.5',
+  },
+
+  'th, td': {
+    'padding': '0.5rem 0.75rem',
+    'border': '1px solid var(--uno-colors-shadow, rgba(128,128,128,0.2))',
+    'text-align': 'left',
+  },
+
+  'th': {
+    'font-weight': '600',
+    'background-color': 'rgba(128,128,128,0.05)',
+  },
+
+  'tr:nth-child(even)': {
+    'background-color': 'rgba(128,128,128,0.03)',
+  },
+
+  'tr:hover': {
+    'background-color': 'rgba(128,128,128,0.07)',
+  },
+
+  'thead': {
+    'border-bottom': '2px solid var(--uno-colors-shadow, rgba(128,128,128,0.3))',
+  },
 }
 
 export default defineConfig({
@@ -61,14 +93,14 @@ export default defineConfig({
     presetTheme ({
       theme: {
         dark: {
-          colors: { ...colorsDark, shadow: '#FFFFFF0A' },
+          colors: { ...colorsDark, shadow: 'rgba(255,255,255,0.04)' },
           // TODO 需要配置代码块颜色
         },
       },
     }),
   ],
   theme: {
-    colors: { ...colorsLight, shadow: '#0000000A' },
+    colors: { ...colorsLight, shadow: 'rgba(0,0,0,0.04)' },
     fontFamily: fonts,
   },
   shortcuts: [
